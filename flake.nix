@@ -17,59 +17,72 @@
     systems.url = "github:nix-systems/default";
   };
 
-  outputs = {
-    self,
-    nixpkgs,
-    flake-utils,
-    ...
-  }: flake-utils.lib.eachDefaultSystem (
-    system: let
-      pkgs = import nixpkgs { inherit system; };
-      version = "0.17.0";
-      source = pkgs.fetchFromGitHub {
-        owner = "kassane";
-        repo = "zig-mos-bootstrap";
-        tag = version;
-        sha256 = "sha256-BLlMq0rOWWymch84NfEXjBZ6She9eniHD/0ssrhXwD0=";
-      };
-    in {
-      packages.default = pkgs.stdenv.mkDerivation (attrs: {
-        name = "zig-mos";
-        inherit version;
-        pname = "zig-mos-${version}";
+  outputs =
+    {
+      self,
+      nixpkgs,
+      flake-utils,
+      ...
+    }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+        version = "0.17.0";
+        source = pkgs.fetchFromGitHub {
+          owner = "kassane";
+          repo = "zig-mos-bootstrap";
+          tag = version;
+          sha256 = "sha256-BLlMq0rOWWymch84NfEXjBZ6She9eniHD/0ssrhXwD0=";
+        };
+      in
+      {
+        packages.default = pkgs.stdenv.mkDerivation (attrs: {
+          name = "zig-mos";
+          inherit version;
+          pname = "zig-mos-${version}";
 
-        TRIPLE = "native-linux-gnu";
-        CPU = "baseline";
-        # CMAKE_GENERATOR = "Ninja";
-        CMAKE_BUILD_PARALLEL_LEVEL = 8;
+          TRIPLE = "native-linux-gnu";
+          CPU = "baseline";
+          # CMAKE_GENERATOR = "Ninja";
+          CMAKE_BUILD_PARALLEL_LEVEL = 8;
+          ZIG_GLOBAL_CACHE_DIR = "./zig-cache";
 
-        buildInputs = with pkgs; [
-          gnumake
-          ninja
-          cmake
-          python3
-        ];
-        src = source;
-        phases = [ "unpackPhase" "patchPhase" "updateAutotoolsGnuConfigScriptsPhase" "buildPhase" "installPhase" "fixupPhase" ];
-        buildPhase = ''
-          runHook preBuild
+          buildInputs = with pkgs; [
+            cmake
+            gnumake
+            ninja
+            pkg-config
+            python3
+          ];
+          src = source;
+          phases = [
+            "unpackPhase"
+            "patchPhase"
+            "updateAutotoolsGnuConfigScriptsPhase"
+            "buildPhase"
+            "installPhase"
+            "fixupPhase"
+          ];
+          buildPhase = ''
+            runHook preBuild
 
-          chmod +x ./build
-          ./build "$TRIPLE" "$CPU"
+            chmod +x ./build
+            ./build "$TRIPLE" "$CPU"
 
-          runHook postBuild
-        '';
-        installPhase = ''
-          runHook preInstall
+            runHook postBuild
+          '';
+          installPhase = ''
+            runHook preInstall
 
-          mkdir -p $out/bin
-          cp out/zig-"$TRIPLE"-"$CPU"/* $out/bin
+            mkdir -p $out/bin
+            cp out/zig-"$TRIPLE"-"$CPU"/* $out/bin
 
-          ls -l
+            ls -l
 
-          runHook postInstall
-        '';
-      });
-    }
-  );
+            runHook postInstall
+          '';
+        });
+      }
+    );
 }
