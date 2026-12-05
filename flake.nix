@@ -44,13 +44,11 @@
 
           TRIPLE = "native-linux-gnu";
           CPU = "baseline";
-          # CMAKE_GENERATOR = "Ninja";
-          CMAKE_BUILD_PARALLEL_LEVEL = 8;
           ZIG_GLOBAL_CACHE_DIR = "./zig-cache";
 
           buildInputs = with pkgs; [
             cmake
-            gnumake
+            # gnumake
             ninja
             pkg-config
             python3
@@ -68,7 +66,7 @@
             runHook preBuild
 
             chmod +x ./build
-            ./build "$TRIPLE" "$CPU"
+            CMAKE_BUILD_PARALLEL_LEVEL="$NIX_BUILD_CORES" ZIG_GLOBAL_CACHE_DIR="./zig-cache" ./build "$TRIPLE" "$CPU"
 
             runHook postBuild
           '';
