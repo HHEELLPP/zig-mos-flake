@@ -27,31 +27,50 @@
       system:
       let
         pkgs = import nixpkgs { inherit system; };
-        version = "0.17.0";
-        # source = pkgs.fetchFromGitHub {
-        #   owner = "kassane";
-        #   repo = "zig-mos-bootstrap";
-        #   tag = version;
-        #   sha256 = "sha256-BLlMq0rOWWymch84NfEXjBZ6She9eniHD/0ssrhXwD0=";
-        # };
-        defpkg = pkgs.stdenv.mkDerivation (attrs: {
-          name = "zig-mos";
-          version = "0.17.0";
-          pname = "zig";
-          src = pkgs.fetchurl {
-            url = "https://github.com/kassane/zig-mos-bootstrap/releases/download/${version}/zig-x86_64-linux-musl-baseline.tar.xz";
-            hash = "sha256-kws9P6pJfw7USv+/sXnsarDOkKzm/faSebwTbPk/XSw=";
-          };
-          installPhase = ''
-            runHook preInstall
-            mkdir -p $out/bin
-            cp -r . $out/bin
-            runHook postInstall
-          '';
-        });
-      in
-      {
-        packages.default = defpkg;
+
+        definePackage = version: hash: {
+          "${version}" = pkgs.stdenv.mkDerivation (attrs: {
+            name = "zig-mos";
+            inherit version;
+            pname = "zig";
+            src = pkgs.fetchurl {
+              url = "https://github.com/kassane/zig-mos-bootstrap/releases/download/${version}/zig-x86_64-linux-musl-baseline.tar.xz";
+              inherit hash;
+            };
+            installPhase = ''
+              runHook preInstall
+              mkdir -p $out/bin
+              cp -r . $out/bin
+              runHook postInstall
+            '';
+          });
+        };
+
+        defineDefaultPackage = version: hash: {
+          "default" = pkgs.stdenv.mkDerivation (attrs: {
+            name = "zig-mos";
+            inherit version;
+            pname = "zig";
+            src = pkgs.fetchurl {
+              url = "https://github.com/kassane/zig-mos-bootstrap/releases/download/${version}/zig-x86_64-linux-musl-baseline.tar.xz";
+              inherit hash;
+            };
+            installPhase = ''
+              runHook preInstall
+              mkdir -p $out/bin
+              cp -r . $out/bin
+              runHook postInstall
+            '';
+          });
+        };
+
+        packages = (
+          defineDefaultPackage "0.17.0" "sha256-kws9P6pJfw7USv+/sXnsarDOkKzm/faSebwTbPk/XSw="
+        ) // (
+          definePackage "0.17.0" "sha256-kws9P6pJfw7USv+/sXnsarDOkKzm/faSebwTbPk/XSw="
+        );
+      in {
+        inherit packages;
       }
     );
 }
